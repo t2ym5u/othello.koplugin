@@ -65,6 +65,11 @@ function OthelloBoardWidget:paintTo(bb, x, y)
         end
     end
 
+    -- Display setting: thick grid lines. The grid shows as the board's grey
+    -- between the cells, `thin` on each side of a cell.
+    local thin  = self:lineWidth(1)
+    local thick = self:lineWidth(math.max(2, math.floor(math.min(cw, ch) * 0.06)))
+
     -- Draw each cell
     for r = 1, n do
         for c = 1, n do
@@ -74,7 +79,7 @@ function OthelloBoardWidget:paintTo(bb, x, y)
             local ceh = math.ceil(ch)
 
             -- Cell background
-            bb:paintRect(cx + 1, cy + 1, cew - 2, ceh - 2, C_CELL)
+            bb:paintRect(cx + thin, cy + thin, cew - 2 * thin, ceh - 2 * thin, C_CELL)
 
             local v = grid[r][c]
 
@@ -140,8 +145,6 @@ function OthelloBoardWidget:paintTo(bb, x, y)
     end
 
     -- Grid lines (thin inner, thick outer border)
-    local thin  = 1
-    local thick = math.max(2, math.floor(math.min(cw, ch) * 0.06))
 
     -- Inner lines first, then the border on top: drawn in one pass, each
     -- thin line painted over the thick border it crosses and notched it.

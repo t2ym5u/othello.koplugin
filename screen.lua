@@ -194,7 +194,7 @@ function OthelloScreen:onCellAction(r, c)
     self:clearSuggestion()
 
     if result == "ok" then
-        self.board_widget:refresh()
+        self.board_widget:refresh(self)
         self.plugin:saveState(self:serializeState())
         self:updateStatus()
         if self:_isAITurn() then
@@ -203,7 +203,7 @@ function OthelloScreen:onCellAction(r, c)
 
     elseif result == "skip" then
         -- Current player's turn was preserved (opponent had no moves)
-        self.board_widget:refresh()
+        self.board_widget:refresh(self)
         self.plugin:saveState(self:serializeState())
         self:showMessage(_("Opponent passes their turn!"), 2)
         self:updateStatus()
@@ -214,7 +214,7 @@ function OthelloScreen:onCellAction(r, c)
         end
 
     elseif result == "ended" then
-        self.board_widget:refresh()
+        self.board_widget:refresh(self)
         self.plugin:saveState(self:serializeState())
         self:updateStatus()
         self:onGameEnd()
@@ -248,7 +248,7 @@ function OthelloScreen:onPass()
     self:clearSuggestion()
     -- Simulate by calling _advanceTurn directly
     local result = board:_advanceTurn()
-    self.board_widget:refresh()
+    self.board_widget:refresh(self)
     self.plugin:saveState(self:serializeState())
     self:updateStatus()
 
@@ -276,7 +276,7 @@ function OthelloScreen:triggerAI()
         if not self:_isAITurn() then return end
 
         local result = self.board:applyAIMove(level.depth, level.budget, level)
-        self.board_widget:refresh()
+        self.board_widget:refresh(self)
         self.plugin:saveState(self:serializeState())
 
         if result == "ended" then
