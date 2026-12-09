@@ -1,6 +1,6 @@
 local _ = require("gettext")
 return {
-    version     = "1.5.7",
+    version     = "1.5.8",
     fullname    = _("Othello"),
     description = _("Othello/Reversi 8x8 with AI."),
 }
