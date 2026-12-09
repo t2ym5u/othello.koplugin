@@ -105,6 +105,10 @@ function OthelloScreen:buildLayout()
             { text = self:_getDiffButtonText(),     callback = function() self:openDifficultyMenu() end },
             { text = self:_getPlayersButtonText(),  callback = function() self:openPlayersMenu() end },
         }
+        -- Only on the human's turn against the AI, right after "New game".
+        if self:canSuggest() then
+            table.insert(items, 2, { text = _("Suggest a move"), callback = function() self:onSuggest() end })
+        end
         -- The colour choice only means something against the AI.
         if self.plugin:getSetting("players", 1) == 1 then
             items[#items + 1] = { text = self:_getColorButtonText(),
@@ -131,6 +135,7 @@ function OthelloScreen:buildLayout()
     local budget_w, budget_h = self:getBoardBudget(title_bar, controls)
     self.board_widget = OthelloBoardWidget:new{
         board        = self.board,
+        suggestion   = self.suggestion,
         max_size     = math.min(budget_w, budget_h) - frame_extra,
         onCellAction = function(r, c) self:onCellAction(r, c) end,
     }
@@ -185,8 +190,10 @@ function OthelloScreen:onCellAction(r, c)
 
     if result == "invalid" then
         return  -- ignore invalid taps silently
+    end
+    self:clearSuggestion()
 
-    elseif result == "ok" then
+    if result == "ok" then
         self.board_widget:refresh()
         self.plugin:saveState(self:serializeState())
         self:updateStatus()
@@ -238,6 +245,7 @@ function OthelloScreen:onPass()
     end
 
     -- No valid moves: the player must pass
+    self:clearSuggestion()
     -- Simulate by calling _advanceTurn directly
     local result = board:_advanceTurn()
     self.board_widget:refresh()
@@ -287,11 +295,61 @@ function OthelloScreen:triggerAI()
 end
 
 -- ---------------------------------------------------------------------------
+-- Suggest a move (1-player mode, on the human's turn)
+--
+-- The engine searches for the human's side at the Hard level without noise,
+-- so a suggestion never takes longer than the AI's own Hard move. Deferred
+-- like the AI's move; the board widget marks the cell without playing it,
+-- and the next move, pass or new game clears it.
+-- ---------------------------------------------------------------------------
+
+function OthelloScreen:canSuggest()
+    local board = self.board
+    return self.plugin:getSetting("players", 1) == 1
+        and board.status == "playing"
+        and self:_isHumanTurn()
+        and #board:getValidMoves(board.turn) > 0
+end
+
+-- Drops the mark and any suggestion still being worked out.
+function OthelloScreen:clearSuggestion()
+    self._suggest_seq = (self._suggest_seq or 0) + 1
+    self.suggestion = nil
+    if self.board_widget then self.board_widget.suggestion = nil end
+end
+
+function OthelloScreen:onSuggest()
+    if not self:canSuggest() then return end
+    self:clearSuggestion()
+    local seq = self._suggest_seq
+    self:updateStatus(_("Thinking…"))
+    self:schedule(0.05, function()
+        if seq == self._suggest_seq then self:showSuggestion() end
+    end)
+end
+
+function OthelloScreen:findSuggestion()
+    local level = OthelloBoard.LEVELS.hard
+    local move = self.board:getAIMove(level.depth, level.budget, { endgame = level.endgame })
+    return move and { r = move[1], c = move[2] }
+end
+
+function OthelloScreen:showSuggestion()
+    local move = self:canSuggest() and self:findSuggestion()
+    if move then
+        self.suggestion = move
+        self.board_widget.suggestion = move
+    end
+    self:updateStatus()
+end
+
+-- ---------------------------------------------------------------------------
 -- New game
 -- ---------------------------------------------------------------------------
 
 function OthelloScreen:onNewGame()
     self:cancelScheduled()  -- an AI move still pending belongs to the old game
+    self:clearSuggestion()
     self.board = OthelloBoard:new()
     self.board:reset()
     self.plugin:saveState(self.board:serialize())
@@ -325,6 +383,8 @@ end
 -- ---------------------------------------------------------------------------
 
 function OthelloScreen:updateStatus(msg)
+    -- Any move clears the suggestion first, so this lasts until the next one.
+    if not msg and self.suggestion then msg = _("Suggested move highlighted") end
     local status
     if msg then
         status = msg
@@ -389,6 +449,7 @@ function OthelloScreen:openPlayersMenu()
         },
         current_id = self.plugin:getSetting("players", 1),
         on_select  = function(id)
+            self:clearSuggestion()
             self.plugin:saveSetting("players", id)
             local btn = self.top_buttons and self.top_buttons:getButtonById("players_btn")
             if btn then btn:setText(self:_getPlayersButtonText(), btn.width) end

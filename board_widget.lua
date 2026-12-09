@@ -20,6 +20,7 @@ local C_WHITE   = Blitbuffer.COLOR_WHITE    -- white disc fill
 local C_WHITE_B = Blitbuffer.COLOR_BLACK    -- white disc border
 local C_DOT     = Blitbuffer.COLOR_GRAY_9   -- valid-move indicator dot
 local C_LAST    = Blitbuffer.COLOR_BLACK    -- last-move marker outline
+local C_SUGGEST = Blitbuffer.COLOR_BLACK    -- suggested-move frame
 
 -- ---------------------------------------------------------------------------
 -- OthelloBoardWidget
@@ -27,6 +28,7 @@ local C_LAST    = Blitbuffer.COLOR_BLACK    -- last-move marker outline
 
 local OthelloBoardWidget = GridWidgetBase:extend{
     board        = nil,
+    suggestion   = nil,   -- { r, c } marked by "Suggest a move", not played
     size_ratio   = 0.82,
     onCellAction = nil,
 }
@@ -120,6 +122,19 @@ function OthelloBoardWidget:paintTo(bb, x, y)
                 bb:paintRect(cx + mp,           cy + mp + mh - lw, mw, lw, C_LAST)
                 bb:paintRect(cx + mp,           cy + mp,           lw, mh, C_LAST)
                 bb:paintRect(cx + mp + mw - lw, cy + mp,           lw, mh, C_LAST)
+            end
+
+            -- Suggested move: a thick frame where the disc would go.
+            local sug = self.suggestion
+            if sug and sug.r == r and sug.c == c then
+                local sp = math.max(2, math.floor(math.min(cew, ceh) * 0.10))
+                local sw = cew - 2 * sp
+                local sh = ceh - 2 * sp
+                local st = math.max(2, math.floor(math.min(cew, ceh) * 0.10))
+                bb:paintRect(cx + sp,           cy + sp,           sw, st, C_SUGGEST)
+                bb:paintRect(cx + sp,           cy + sp + sh - st, sw, st, C_SUGGEST)
+                bb:paintRect(cx + sp,           cy + sp,           st, sh, C_SUGGEST)
+                bb:paintRect(cx + sp + sw - st, cy + sp,           st, sh, C_SUGGEST)
             end
         end
     end

@@ -25,4 +25,7 @@ return {
     ["Only available in 1-player mode."]  = { fr = "Uniquement disponible en mode 1 joueur.", es = "Solo disponible en modo 1 jugador.", de = "Nur im 1-Spieler-Modus verfügbar." },
     ["Black (plays first)"]               = { fr = "Noirs (joue en premier)", es = "Negras (juega primero)", de = "Schwarz (zieht zuerst)" },
     ["White (plays second)"]              = { fr = "Blancs (joue en second)", es = "Blancas (juega segundo)", de = "Weiß (zieht als Zweiter)" },
+    ["Suggest a move"] = { fr = "Suggérer un coup", es = "Sugerir una jugada", de = "Zug vorschlagen" },
+    ["Thinking…"] = { fr = "Réflexion…", es = "Pensando…", de = "Denke nach…" },
+    ["Suggested move highlighted"] = { fr = "Coup suggéré en surbrillance", es = "Jugada sugerida resaltada", de = "Vorgeschlagener Zug hervorgehoben" },
 }
